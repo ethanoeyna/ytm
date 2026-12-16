@@ -1,0 +1,48 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "YTM",
+  "mainBinaryName": "ytm",
+  "version": "0.1.0",
+  "identifier": "dev.lucyna.ytm",
+  "build": {
+    "frontendDist": "https://music.youtube.com"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "publisher": "YTM",
+    "shortDescription": "YouTube Music as a lean desktop app",
+    "category": "Music",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    },
+    "createUpdaterArtifacts": false
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDM1RjgyMkY3RTMxQjM0MDAKUldRQU5Cdmo5eUw0Tlk0akdvcHpBT1doUmtZVXRCcTcwZGJGWHd0bTMzM2tzRHRwOGZ1N0xFS2wK",
+      "endpoints": [
+        "https://github.com/ethanoeyna/ytm/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
+}

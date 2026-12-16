@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "page",
+  "description": "YouTube Music's page may only report whether its header is solid and what is playing.",
+  "webviews": ["page"],
+  "remote": { "urls": ["https://music.youtube.com/*"] },
+  "permissions": ["allow-header", "allow-media"]
+}

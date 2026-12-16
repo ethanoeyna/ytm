@@ -1,0 +1,16 @@
+services:
+  build:
+    build: .
+    image: ytm-build
+    user: "${YTM_UID:-1000}:${YTM_GID:-1000}"
+    working_dir: /src/app
+    environment:
+      HOME: /tmp
+      CARGO_HOME: /cache/cargo
+      CARGO_TARGET_DIR: /src/target
+      XWIN_CACHE_DIR: /cache/xwin
+      XWIN_ACCEPT_LICENSE: "1"
+      XDG_CACHE_HOME: /cache/xdg
+    volumes:
+      - ./:/src
+      - ./.cache:/cache
