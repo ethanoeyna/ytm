@@ -99,7 +99,8 @@ ytm() {
       # A silent install always adds a Desktop shortcut (its no-shortcut flag also skips the Start Menu one).
       powershell.exe -NoProfile -Command "Remove-Item -ErrorAction SilentlyContinue (Join-Path ([Environment]::GetFolderPath('Desktop')) '$YTM_PRODUCT.lnk')"
       echo "Installed $(basename "$setup"). Opening it; from now on it's in the Start Menu."
-      (cd /mnt/c && cmd.exe /c start "" "%LOCALAPPDATA%\\$YTM_PRODUCT\\ytm.exe" >/dev/null 2>&1 </dev/null) ;;
+      # Explorer starts it, so the app doesn't keep this terminal's output open.
+      explorer.exe "$(wslpath -w "$(_ytm_windows_dir LOCALAPPDATA)/$YTM_PRODUCT/ytm.exe")"; true ;;
     uninstall)
       _ytm_name "$@"
       local flags=/S
