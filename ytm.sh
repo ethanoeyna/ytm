@@ -2,6 +2,7 @@
 # Run "ytm help".
 YTM_HOME="${YTM_HOME:-$HOME/projects/ytm}"
 YTM_TARGET=x86_64-pc-windows-msvc
+YTM_REPO=ethanoeyna/ytm
 # Your copy: its own name, no update endpoints (it updates with ytm install). The public build signs updates.
 YTM_PERSONAL='{"productName":"YouTube Music","plugins":{"updater":{"endpoints":[]}}}'
 YTM_PUBLIC='{"bundle":{"createUpdaterArtifacts":true}}'
@@ -46,6 +47,25 @@ _ytm_package() {
     ls -t "$YTM_HOME/dist/"*-setup.exe | head -n1
 }
 
+# The public installer and the latest.json its copies check for updates, published as GitHub release v<version>
+# (gh is the GitHub CLI installed on Windows).
+_ytm_release() {
+  local version dir setup
+  version=$(grep -m1 '"version"' "$YTM_HOME/app/tauri.conf.json" | cut -d'"' -f4)
+  [ -z "$(git -C "$YTM_HOME" status --porcelain)" ] || { echo "Commit first: a release is what's committed." >&2; return 1; }
+  gh.exe release view "v$version" -R "$YTM_REPO" >/dev/null 2>&1 &&
+    { echo "v$version is out already: raise the version in app/tauri.conf.json and app/Cargo.toml." >&2; return 1; }
+  _ytm_package --public || return
+  dir="$YTM_HOME/target/$YTM_TARGET/release/bundle/nsis" setup="YTM_${version}_x64-setup.exe"
+  [ -f "$dir/$setup.sig" ] || { echo "No update signature: is keys/updater.key there?" >&2; return 1; }
+  printf '{\n  "version": "%s",\n  "pub_date": "%s",\n  "platforms": {\n    "windows-x86_64": {\n      "signature": "%s",\n      "url": "%s"\n    }\n  }\n}\n' \
+    "$version" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(cat "$dir/$setup.sig")" \
+    "https://github.com/$YTM_REPO/releases/download/v$version/$setup" > "$dir/latest.json"
+  git -C "$YTM_HOME" push -q &&
+    gh.exe release create "v$version" -R "$YTM_REPO" --target main --title "YTM $version" --generate-notes \
+      "$(wslpath -w "$dir/$setup")" "$(wslpath -w "$dir/latest.json")" | tr -d '\r'
+}
+
 _ytm_size() {
   local d
   for d in target .cache dist; do printf '  %-8s %s\n' "$d" "$(du -sh "$YTM_HOME/$d" 2>/dev/null | cut -f1)"; done
@@ -69,6 +89,7 @@ ytm() {
       _ytm_in cargo xwin build --release --target "$YTM_TARGET" || return
       ls -lh "$YTM_HOME/target/$YTM_TARGET/release/ytm.exe" | awk '{print $5, $9}' ;;
     package) _ytm_package "$@" ;;
+    release) _ytm_release ;;
     install)
       local setup tmp
       _ytm_package "$@" || return
@@ -108,6 +129,7 @@ ytm <command>
   run [--public]       build and open the dev app (console logs, devtools)
   build [--public]     release ytm.exe
   package [--public]   the installer, into dist/
+  release              publish the public installer and its update on GitHub (commit first)
   install [--public]   build the installer, install it on Windows and open the app
   uninstall [--public] [--data]   remove it (--data: also your login and cache)
   test                 format and lint checks
@@ -127,6 +149,6 @@ EOF
 }
 
 _ytm_complete() {
-  [ "$COMP_CWORD" -eq 1 ] && COMPREPLY=($(compgen -W "run build package install uninstall test stats icon shell image size clean remove cd help" -- "${COMP_WORDS[1]}"))
+  [ "$COMP_CWORD" -eq 1 ] && COMPREPLY=($(compgen -W "run build package release install uninstall test stats icon shell image size clean remove cd help" -- "${COMP_WORDS[1]}"))
 }
 complete -F _ytm_complete ytm
